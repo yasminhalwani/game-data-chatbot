@@ -1,65 +1,106 @@
-import Image from "next/image";
+import { gameData, getLatestMetrics, getAverages } from "@/lib/game-data"
+import { KpiCard } from "@/components/kpi-card"
+import { DauChart } from "@/components/dau-chart"
+import { RevenueChart } from "@/components/revenue-chart"
+import { SessionChart } from "@/components/session-chart"
+import { OverviewChart } from "@/components/overview-chart"
+import { DataTable } from "@/components/data-table"
 
 export default function Home() {
+  const latest = getLatestMetrics()
+  const averages = getAverages()
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+              <svg
+                className="h-4 w-4 text-primary-foreground"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"
+                />
+              </svg>
+            </div>
+            <h1 className="text-lg font-semibold text-foreground">
+              Game Analytics
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground">
+              Last 30 Days
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-6 py-8">
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold text-foreground text-balance">
+            Dashboard
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Key performance metrics for your game over the last 30 days.
+            Averages: {averages.dau.toLocaleString()} DAU, $
+            {averages.revenue.toLocaleString()} rev, {averages.avgSessionLength}
+            m sessions.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        {/* KPI Cards */}
+        <section aria-label="Key metrics" className="grid grid-cols-1 gap-4 md:grid-cols-3 mb-8">
+          <KpiCard
+            title="Daily Active Users"
+            value={latest.dau.value.toLocaleString()}
+            change={latest.dau.change}
+            subtitle="vs previous day"
+          />
+          <KpiCard
+            title="Daily Revenue"
+            value={`$${latest.revenue.value.toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`}
+            change={latest.revenue.change}
+            subtitle="vs previous day"
+          />
+          <KpiCard
+            title="Avg. Session Length"
+            value={`${latest.avgSessionLength.value} min`}
+            change={latest.avgSessionLength.change}
+            subtitle="vs previous day"
+          />
+        </section>
+
+        {/* Overview Chart */}
+        <section aria-label="Metrics overview" className="mb-8">
+          <OverviewChart data={gameData} />
+        </section>
+
+        {/* Individual Charts */}
+        <section aria-label="Detailed charts" className="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-8">
+          <DauChart data={gameData} />
+          <RevenueChart data={gameData} />
+        </section>
+
+        <section aria-label="Session length chart" className="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-8">
+          <SessionChart data={gameData} />
+          <DataTable data={gameData} />
+        </section>
       </main>
     </div>
-  );
+  )
 }
