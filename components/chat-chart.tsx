@@ -17,33 +17,59 @@ const Plot = dynamic(
   { ssr: false }
 )
 
+export type MetricKey = "dau" | "revenue" | "avgSessionLength" | "impressions" | "clicks" | "plays" | "ctr"
 export type ChartSpec = {
   chartType: "line" | "bar" | "area" | "scatter"
-  xKey: "date" | "dau" | "revenue" | "avgSessionLength"
-  yKey: "dau" | "revenue" | "avgSessionLength"
+  xKey: "date" | MetricKey
+  yKey: MetricKey
   title: string
 }
 
-const COLORS = { dau: "#3b82f6", revenue: "#10b981", avgSessionLength: "#f59e0b" }
-const LABELS = {
+const COLORS: Record<MetricKey, string> = {
+  dau: "#3b82f6",
+  revenue: "#10b981",
+  avgSessionLength: "#f59e0b",
+  impressions: "#8b5cf6",
+  clicks: "#06b6d4",
+  plays: "#ec4899",
+  ctr: "#84cc16",
+}
+const LABELS: Record<MetricKey, string> = {
   dau: "Daily Active Users",
   revenue: "Revenue",
   avgSessionLength: "Avg. Session Length (min)",
+  impressions: "Impressions",
+  clicks: "Clicks",
+  plays: "Plays",
+  ctr: "CTR (%)",
 }
 
-function getTickFormat(key: "dau" | "revenue" | "avgSessionLength") {
-  return key === "revenue" ? "$,.2s" : key === "dau" ? ",.0s" : ".1f"
+function getTickFormat(key: MetricKey) {
+  if (key === "revenue") return "$,.2s"
+  if (key === "ctr") return ".2f"
+  if (key === "dau" || key === "impressions" || key === "clicks" || key === "plays") return ",.0s"
+  return ".1f"
 }
 
 function buildPlotlyFigure(spec: ChartSpec, data: DailyMetric[]) {
   const isScatter = spec.chartType === "scatter"
-  const x = data.map((d) => (isScatter ? d[spec.xKey as keyof DailyMetric] : d.date))
-  const y = data.map((d) => d[spec.yKey])
+  const x = data.map((d) =>
+    isScatter ? (d[spec.xKey as keyof DailyMetric] as number) : d.date
+  )
+  const y = data.map((d) => {
+    const v = d[spec.yKey]
+    if (spec.yKey === "ctr" && v == null) {
+      const imp = d.impressions ?? 0
+      const clk = d.clicks ?? 0
+      return imp > 0 ? (clk / imp) * 100 : 0
+    }
+    return typeof v === "number" ? v : 0
+  })
   const color = COLORS[spec.yKey]
   const label = LABELS[spec.yKey]
-  const xLabel = isScatter && spec.xKey !== "date" ? LABELS[spec.xKey as keyof typeof LABELS] : "Date"
+  const xLabel = isScatter && spec.xKey !== "date" ? LABELS[spec.xKey as MetricKey] : "Date"
 
-  const xTickFormat = isScatter && spec.xKey !== "date" ? getTickFormat(spec.xKey as "dau" | "revenue" | "avgSessionLength") : undefined
+  const xTickFormat = isScatter && spec.xKey !== "date" ? getTickFormat(spec.xKey as MetricKey) : undefined
   const yTickFormat = getTickFormat(spec.yKey)
 
   let trace: Record<string, unknown>

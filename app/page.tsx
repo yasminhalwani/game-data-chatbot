@@ -3,6 +3,9 @@ import { Dashboard } from "@/components/dashboard"
 export default function Home() {
   return (
     <div className="min-h-screen bg-background">
+      <div className="border-b border-amber-500/30 bg-amber-500/10 px-6 py-2.5 text-center text-sm text-amber-900 dark:text-amber-200">
+        <strong>Disclaimer:</strong> This dashboard uses randomly-generated data. It is not based on any real game data and is not associated with any actual game.
+      </div>
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">

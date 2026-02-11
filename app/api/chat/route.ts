@@ -11,15 +11,15 @@ For time series (one metric over time):
 \`\`\`
 - chartType: "line" | "bar" | "area"
 - xKey: always "date"
-- yKey: "dau" | "revenue" | "avgSessionLength"
+- yKey: "dau" | "revenue" | "avgSessionLength" | "impressions" | "clicks" | "plays" | "ctr"
 
-For CORRELATION between two metrics (scatter plot with one variable on x-axis, another on y-axis):
+For CORRELATION between two metrics (scatter plot):
 \`\`\`json
 {"chartType":"scatter","xKey":"dau","yKey":"revenue","title":"Correlation: DAU vs Revenue"}
 \`\`\`
 - chartType: MUST be "scatter"
-- xKey: "dau" | "revenue" | "avgSessionLength" (metric for x-axis)
-- yKey: "dau" | "revenue" | "avgSessionLength" (metric for y-axis, must differ from xKey)
+- xKey: "dau" | "revenue" | "avgSessionLength" | "impressions" | "clicks" | "plays" | "ctr"
+- yKey: same options, must differ from xKey
 - title: e.g. "Correlation: DAU vs Revenue"
 
 When user asks for "correlation graph", "scatter plot", "DAU vs revenue", "relationship between X and Y", ALWAYS use chartType "scatter" with the two metrics as xKey and yKey.`
@@ -33,25 +33,26 @@ Use a fenced JSON code block with the exact format:
 \`\`\`
 
 Valid statsOp: "mean" | "median" | "std" | "variance" | "min" | "max" | "sum" | "percentile" | "correlation"
-Valid column: "dau" | "revenue" | "avgSessionLength"
+Valid column: "dau" | "revenue" | "avgSessionLength" | "impressions" | "clicks" | "plays" | "ctr"
 - For "percentile", add "percentile": 50 (or 25, 75, etc.)
-- For "correlation", add "column2": "dau" | "revenue" | "avgSessionLength"
+- For "correlation", add "column2": same valid columns as above
 - description: brief human-readable description of what is being computed`
 
 const systemPrompt = `You are a helpful assistant for a Game Analytics Dashboard. The app shows:
-- Daily Active Users (DAU)
-- Daily Revenue
-- Average Session Length (minutes)
-- A histogram of session length distribution
+- Audience: daily impressions, clicks, plays, CTR (click-through rate)
+- Engagement: DAU, session length histogram
+- Monetization: daily revenue
 
-Data schema: each day has date, dateIso, dau, revenue, avgSessionLength. Data ranges from 2026-01-01 to 2026-02-22.
+Data schema: each day has date, dateIso, country, platform, impressions, clicks, plays, ctr, dau, ccu, revenue, avgSessionLength. Data ranges from 2026-01-01 to 2026-02-22. CTR = (clicks/impressions)*100.
+
+Users can export the full dataset as CSV via the "Export CSV" button (respects the selected date range). The CSV includes all columns for external analysis in Excel, Python, R, etc. When users ask to "export data", "download csv", or "run analysis in Python/Excel", suggest they use the Export CSV button and describe the columns available.
 ${CHART_INSTRUCTIONS}
 ${STATS_INSTRUCTIONS}
 
 Answer questions about the metrics, how to interpret the charts, or general analytics questions. Be concise and friendly. When asked for a chart, include the chart JSON block. When asked for statistics (mean, std, median, correlation, etc.), include the stats JSON block. Use exactly one JSON block per response.`
 
 const VALID_CHART_TYPES = ["line", "bar", "area", "scatter"] as const
-const VALID_Y_KEYS = ["dau", "revenue", "avgSessionLength"] as const
+const VALID_Y_KEYS = ["dau", "revenue", "avgSessionLength", "impressions", "clicks", "plays", "ctr"] as const
 const VALID_STATS_OPS = ["mean", "median", "std", "variance", "min", "max", "sum", "percentile", "correlation"] as const
 
 function extractChartSpec(content: string): {
@@ -75,7 +76,7 @@ function extractChartSpec(content: string): {
         : parsed.xKey === "date"
       if (xValid && (parsed.chartType !== "scatter" || parsed.xKey !== parsed.yKey)) {
         return {
-          spec: parsed as { chartType: "line" | "bar" | "area" | "scatter"; xKey: string; yKey: "dau" | "revenue" | "avgSessionLength"; title: string },
+          spec: parsed as { chartType: "line" | "bar" | "area" | "scatter"; xKey: string; yKey: (typeof VALID_Y_KEYS)[number]; title: string },
           text: content.replace(block[0], "").trim(),
         }
       }
@@ -122,7 +123,17 @@ function extractStatsSpec(content: string): { spec: StatsSpec | null; text: stri
   return { spec: null, text: content }
 }
 
-type DailyRow = { date: string; dateIso: string; dau: number; revenue: number; avgSessionLength: number }
+type DailyRow = {
+  date: string
+  dateIso: string
+  dau: number
+  revenue: number
+  avgSessionLength: number
+  impressions: number
+  clicks: number
+  plays: number
+  ctr?: number
+}
 
 function computeStatsLocal(spec: StatsSpec, data: DailyRow[]): { value: number; operation: string; column: string } {
   const arr = data.map((d) => d[spec.column]).filter((v): v is number => typeof v === "number")
