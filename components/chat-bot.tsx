@@ -160,7 +160,7 @@ export function ChatBot() {
                                 ? m.stats.value.toLocaleString(undefined, { maximumFractionDigits: 0 })
                                 : m.stats.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
-                        <p className="text-xs text-muted-foreground">Computed with NumPy</p>
+                        <p className="text-xs text-muted-foreground">Statistical calculation</p>
                       </div>
                     )}
                     {m.content && (

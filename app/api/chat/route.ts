@@ -122,32 +122,64 @@ function extractStatsSpec(content: string): { spec: StatsSpec | null; text: stri
   return { spec: null, text: content }
 }
 
-async function fetchStatsResult(
-  statsUrl: string,
-  spec: StatsSpec,
-  data: { date: string; dateIso: string; dau: number; revenue: number; avgSessionLength: number }[]
-): Promise<{ value: number; operation: string; column: string }> {
-  const body: Record<string, unknown> = {
-    operation: spec.statsOp,
-    column: spec.column,
-    data,
-  }
-  if (spec.column2) body.column2 = spec.column2
-  if (spec.percentile != null) body.percentile = spec.percentile
+type DailyRow = { date: string; dateIso: string; dau: number; revenue: number; avgSessionLength: number }
 
-  const endpoint = statsUrl.replace(/\/$/, "").endsWith("/stats")
-    ? statsUrl.replace(/\/$/, "")
-    : `${statsUrl.replace(/\/$/, "")}/stats`
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error((err as { detail?: string }).detail ?? `Stats service error: ${res.status}`)
+function computeStatsLocal(spec: StatsSpec, data: DailyRow[]): { value: number; operation: string; column: string } {
+  const arr = data.map((d) => d[spec.column]).filter((v): v is number => typeof v === "number")
+  if (arr.length === 0) throw new Error(`No valid data for column '${spec.column}'`)
+
+  const sum = arr.reduce((a, b) => a + b, 0)
+  const mean = sum / arr.length
+  const variance = arr.reduce((a, v) => a + (v - mean) ** 2, 0) / arr.length
+  const std = Math.sqrt(variance)
+  const sorted = [...arr].sort((a, b) => a - b)
+
+  let result: number
+  switch (spec.statsOp) {
+    case "mean":
+      result = mean
+      break
+    case "std":
+      result = std
+      break
+    case "variance":
+      result = variance
+      break
+    case "median":
+      result =
+        sorted.length % 2 === 1
+          ? sorted[(sorted.length - 1) / 2]!
+          : (sorted[sorted.length / 2 - 1]! + sorted[sorted.length / 2]!) / 2
+      break
+    case "min":
+      result = Math.min(...arr)
+      break
+    case "max":
+      result = Math.max(...arr)
+      break
+    case "sum":
+      result = sum
+      break
+    case "percentile":
+      if (spec.percentile == null) throw new Error("percentile requires 'percentile' (0-100)")
+      const idx = (spec.percentile / 100) * (sorted.length - 1)
+      const lo = Math.floor(idx)
+      const hi = Math.ceil(idx)
+      result = lo === hi ? sorted[lo]! : sorted[lo]! + (idx - lo) * (sorted[hi]! - sorted[lo]!)
+      break
+    case "correlation":
+      if (!spec.column2) throw new Error("correlation requires 'column2'")
+      const arr2 = data.map((d) => d[spec.column2!]).filter((v): v is number => typeof v === "number")
+      if (arr2.length !== arr.length) throw new Error("Both columns must have the same number of values")
+      const mean2 = arr2.reduce((a, b) => a + b, 0) / arr2.length
+      const cov = arr.reduce((a, v, i) => a + (v - mean) * (arr2[i]! - mean2), 0) / arr.length
+      const std2 = Math.sqrt(arr2.reduce((a, v) => a + (v - mean2) ** 2, 0) / arr2.length)
+      result = std * std2 === 0 ? 0 : cov / (std * std2)
+      break
+    default:
+      throw new Error(`Unknown operation: ${spec.statsOp}`)
   }
-  return res.json()
+  return { value: result, operation: spec.statsOp, column: spec.column }
 }
 
 export async function POST(req: NextRequest) {
@@ -217,23 +249,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (statsResult.spec) {
-      const statsUrl =
-        process.env.STATS_SERVICE_URL ??
-        (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/api/stats` : null)
-      if (statsUrl) {
-        try {
-          const statsData = await fetchStatsResult(statsUrl, statsResult.spec, filteredData)
-          res.stats = {
-            value: statsData.value,
-            operation: statsData.operation,
-            column: statsData.column,
-            description: statsResult.spec.description,
-          }
-        } catch (statsErr) {
-          res.content = `${text}\n\n_Stats service unavailable: ${statsErr instanceof Error ? statsErr.message : "unknown error"}_`
+      try {
+        const statsData = computeStatsLocal(statsResult.spec, filteredData)
+        res.stats = {
+          value: statsData.value,
+          operation: statsData.operation,
+          column: statsData.column,
+          description: statsResult.spec.description,
         }
-      } else {
-        res.content = `${text}\n\n_Set STATS_SERVICE_URL in .env.local and run the Python stats service (see python-stats/README.md) to enable statistical calculations._`
+      } catch (statsErr) {
+        res.content = `${text}\n\n_Stats calculation failed: ${statsErr instanceof Error ? statsErr.message : "unknown error"}_`
       }
     }
 
