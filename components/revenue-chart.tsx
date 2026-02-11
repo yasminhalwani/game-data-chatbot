@@ -18,12 +18,21 @@ import {
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { type DailyMetric } from "@/lib/game-data"
 
-export function RevenueChart({ data }: { data: DailyMetric[] }) {
+export function RevenueChart({
+  data,
+  headerExtra,
+}: {
+  data: DailyMetric[]
+  headerExtra?: React.ReactNode
+}) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Daily Revenue</CardTitle>
-        <CardDescription>Revenue generated over the last 30 days</CardDescription>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <div>
+          <CardTitle>Daily Revenue</CardTitle>
+          <CardDescription>Revenue for the selected date range</CardDescription>
+        </div>
+        {headerExtra}
       </CardHeader>
       <CardContent>
         <ChartContainer

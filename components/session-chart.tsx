@@ -18,14 +18,23 @@ import {
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { type DailyMetric } from "@/lib/game-data"
 
-export function SessionChart({ data }: { data: DailyMetric[] }) {
+export function SessionChart({
+  data,
+  headerExtra,
+}: {
+  data: DailyMetric[]
+  headerExtra?: React.ReactNode
+}) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Avg. Session Length</CardTitle>
-        <CardDescription>
-          Average player session duration in minutes
-        </CardDescription>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <div>
+          <CardTitle>Avg. Session Length</CardTitle>
+          <CardDescription>
+            Average session duration for the selected date range
+          </CardDescription>
+        </div>
+        {headerExtra}
       </CardHeader>
       <CardContent>
         <ChartContainer

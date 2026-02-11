@@ -1,15 +1,6 @@
-import { gameData, getLatestMetrics, getAverages } from "@/lib/game-data"
-import { KpiCard } from "@/components/kpi-card"
-import { DauChart } from "@/components/dau-chart"
-import { RevenueChart } from "@/components/revenue-chart"
-import { SessionChart } from "@/components/session-chart"
-import { OverviewChart } from "@/components/overview-chart"
-import { DataTable } from "@/components/data-table"
+import { Dashboard } from "@/components/dashboard"
 
 export default function Home() {
-  const latest = getLatestMetrics()
-  const averages = getAverages()
-
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border">
@@ -41,65 +32,14 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              Last 30 Days
+              Data through Feb 22, 2026
             </span>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl px-6 py-8">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-foreground text-balance">
-            Dashboard
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Key performance metrics for your game over the last 30 days.
-            Averages: {averages.dau.toLocaleString()} DAU, $
-            {averages.revenue.toLocaleString()} rev, {averages.avgSessionLength}
-            m sessions.
-          </p>
-        </div>
-
-        {/* KPI Cards */}
-        <section aria-label="Key metrics" className="grid grid-cols-1 gap-4 md:grid-cols-3 mb-8">
-          <KpiCard
-            title="Daily Active Users"
-            value={latest.dau.value.toLocaleString()}
-            change={latest.dau.change}
-            subtitle="vs previous day"
-          />
-          <KpiCard
-            title="Daily Revenue"
-            value={`$${latest.revenue.value.toLocaleString(undefined, {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}`}
-            change={latest.revenue.change}
-            subtitle="vs previous day"
-          />
-          <KpiCard
-            title="Avg. Session Length"
-            value={`${latest.avgSessionLength.value} min`}
-            change={latest.avgSessionLength.change}
-            subtitle="vs previous day"
-          />
-        </section>
-
-        {/* Overview Chart */}
-        <section aria-label="Metrics overview" className="mb-8">
-          <OverviewChart data={gameData} />
-        </section>
-
-        {/* Individual Charts */}
-        <section aria-label="Detailed charts" className="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-8">
-          <DauChart data={gameData} />
-          <RevenueChart data={gameData} />
-        </section>
-
-        <section aria-label="Session length chart" className="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-8">
-          <SessionChart data={gameData} />
-          <DataTable data={gameData} />
-        </section>
+        <Dashboard />
       </main>
     </div>
   )

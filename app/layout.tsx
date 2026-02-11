@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { DashboardProvider } from "@/lib/dashboard-context";
+import { ChatBot } from "@/components/chat-bot";
 
 const _geistSans = Geist({
   subsets: ["latin"],
@@ -27,7 +29,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <DashboardProvider>
+          {children}
+          <ChatBot />
+        </DashboardProvider>
+      </body>
     </html>
   );
 }
